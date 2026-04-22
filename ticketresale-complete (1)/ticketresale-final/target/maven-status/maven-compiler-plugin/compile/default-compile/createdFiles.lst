@@ -1,0 +1,12 @@
+com\example\ticketresale\config\CorsConfig.class
+application.properties
+com\example\ticketresale\repository\UserRepository.class
+com\example\ticketresale\controller\HelloController.class
+com\example\ticketresale\model\Ticket.class
+com\example\ticketresale\controller\UserController.class
+com\example\ticketresale\controller\TicketController.class
+com\example\ticketresale\model\User.class
+com\example\ticketresale\TicketresaleApplication.class
+static\index.html
+com\example\ticketresale\repository\TicketRepository.class
+static\style.css

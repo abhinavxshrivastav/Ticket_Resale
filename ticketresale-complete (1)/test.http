@@ -1,0 +1,18 @@
+POST http://localhost:8080/tickets?userId=1
+Content-Type: multipart/form-data
+
+--boundary
+Content-Disposition: form-data; name="ticket"
+Content-Type: application/json
+
+{
+  "eventName": "India vs Australia",
+  "originalPrice": 2000,
+  "sellingPrice": 2200
+}
+--boundary
+Content-Disposition: form-data; name="proof"; filename="sample-proof.jpg"
+Content-Type: image/jpeg
+
+< ./sample-proof.jpg
+--boundary--

@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TicketResale</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════
+     LOGIN SCREEN
+════════════════════════════════════════════ -->
+<div id="login-screen" class="login-screen">
+  <div class="login-card">
+
+    <div class="login-logo">
+      <div class="icon-wrap">🎟️</div>
+      <h1>Ticket<span>Resale</span></h1>
+      <p>Buy and sell verified event tickets</p>
+    </div>
+
+    <hr class="login-divider" />
+
+    <div class="form-group">
+      <label class="form-label">Phone Number</label>
+      <input class="form-input" type="tel" id="login-phone"
+        placeholder="e.g. 9876543210" maxlength="15"
+        onkeydown="if(event.key==='Enter') doLogin()" />
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">I am a…</label>
+      <select class="form-select" id="login-role">
+        <option value="BUYER">🛒 Buyer — browse approved tickets</option>
+        <option value="SELLER">📤 Seller — list my tickets</option>
+        <option value="ADMIN">🛡️ Admin — verify &amp; approve</option>
+      </select>
+      <p class="form-hint">
+        If you've logged in before, your saved role will be used.
+      </p>
+    </div>
+
+    <button class="btn btn-primary" onclick="doLogin()">Continue →</button>
+
+    <div class="alert" id="login-alert"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     MAIN APP
+════════════════════════════════════════════ -->
+<div id="main-app" class="app" style="display:none">
+
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="topbar-logo">
+      <span class="dot"></span>TicketResale
+    </div>
+
+    <nav class="topbar-nav" id="main-nav">
+      <!-- built by JS -->
+    </nav>
+
+    <div class="topbar-user" id="topbar-user">
+      <!-- built by JS -->
+    </div>
+  </header>
+
+  <!-- Pages -->
+  <div class="page-container">
+
+    <!-- ── USERS (admin) ──────────────────── -->
+    <div class="page" id="page-users">
+      <div class="page-header">
+        <h2>User Management</h2>
+        <p>Create accounts and view all registered users</p>
+      </div>
+
+      <div class="grid-2">
+        <!-- Create -->
+        <div class="card">
+          <div class="card-title">Create New User</div>
+
+          <div class="form-group">
+            <label class="form-label">Phone Number</label>
+            <input class="form-input" type="tel" id="u-phone" placeholder="e.g. 9123456789" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Display Name <span style="font-weight:400;text-transform:none">(optional)</span></label>
+            <input class="form-input" type="text" id="u-name" placeholder="e.g. Arjun K." />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Role</label>
+            <select class="form-select" id="u-role">
+              <option value="SELLER">Seller</option>
+              <option value="ADMIN">Admin</option>
+              <option value="BUYER">Buyer</option>
+            </select>
+          </div>
+
+          <button class="btn btn-primary" onclick="createUser()">Create User</button>
+          <div class="alert" id="u-alert"></div>
+        </div>
+
+        <!-- List -->
+        <div class="card">
+          <div class="flex-between" style="margin-bottom:16px">
+            <div class="card-title" style="margin:0">All Users</div>
+            <button class="btn btn-ghost btn-sm" onclick="loadUsers()">↻ Refresh</button>
+          </div>
+          <div id="users-list">
+            <div class="empty-state"><div class="empty-icon">👥</div><p>No users yet.</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── UPLOAD (seller) ────────────────── -->
+    <div class="page" id="page-upload">
+      <div class="page-header">
+        <h2>Upload Ticket</h2>
+        <p>List your ticket for resale — max 20% above face value</p>
+      </div>
+
+      <div class="card" style="max-width:540px">
+        <div class="form-group">
+          <label class="form-label">Event Name</label>
+          <input class="form-input" type="text" id="t-event"
+            placeholder="e.g. Coldplay World Tour — Mumbai" />
+        </div>
+
+        <div class="two-col">
+          <div class="form-group">
+            <label class="form-label">Face Value (₹)</label>
+            <input class="form-input" type="number" id="t-orig"
+              placeholder="2000" min="1" oninput="updatePriceHint()" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Your Price (₹)</label>
+            <input class="form-input" type="number" id="t-sell"
+              placeholder="2200" min="1" />
+          </div>
+        </div>
+
+        <p class="form-hint" id="price-hint" style="margin:-10px 0 14px"></p>
+
+        <div class="form-group">
+          <label class="form-label">Proof of Purchase</label>
+          <div class="file-input-wrap">
+            <label class="file-input-label" id="file-label">
+              <span class="file-icon">📎</span>
+              <span id="file-name-display">Click to attach image or PDF</span>
+            </label>
+            <input type="file" id="t-proof" accept="image/*,.pdf"
+              onchange="updateFileLabel(this)" />
+          </div>
+          <p class="form-hint">Accepted: JPG, PNG, PDF — max 10 MB</p>
+        </div>
+
+        <button class="btn btn-primary" onclick="uploadTicket()">
+          📤 Submit Ticket
+        </button>
+        <div class="alert" id="t-alert"></div>
+      </div>
+    </div>
+
+    <!-- ── ADMIN DASHBOARD ────────────────── -->
+    <div class="page" id="page-admin">
+      <div class="page-header">
+        <h2>Admin Dashboard</h2>
+        <p>Review and approve seller ticket submissions</p>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-row">
+        <div class="stat-card amber">
+          <div class="stat-label">⏳ Pending</div>
+          <div class="stat-value" id="stat-pending">—</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-label">✅ Approved</div>
+          <div class="stat-value" id="stat-approved">—</div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-label">❌ Rejected</div>
+          <div class="stat-value" id="stat-rejected">—</div>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="card" style="padding:0;overflow:hidden">
+        <div class="flex-between" style="padding:16px 20px;border-bottom:1px solid var(--border)">
+          <div class="card-title" style="margin:0">Pending Review</div>
+          <button class="btn btn-ghost btn-sm" onclick="loadAdmin()">↻ Refresh</button>
+        </div>
+        <div class="table-wrap" style="border:none;border-radius:0">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Event</th>
+                <th>Seller</th>
+                <th>Face Value</th>
+                <th>Sell Price</th>
+                <th>Proof</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="pending-tbody">
+              <tr><td colspan="7">
+                <div class="empty-state"><div class="empty-icon">📋</div><p>Loading…</p></div>
+              </td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── BUYER (browse) ─────────────────── -->
+    <div class="page" id="page-buyer">
+      <div class="page-header">
+        <h2>Browse Tickets</h2>
+        <p>Verified, admin-approved tickets available right now</p>
+      </div>
+
+      <div class="flex-between" style="margin-bottom:16px">
+        <span id="ticket-count" style="font-size:13px;color:var(--text-secondary)"></span>
+        <button class="btn btn-ghost btn-sm" onclick="loadBuyer()">↻ Refresh</button>
+      </div>
+
+      <div class="ticket-grid" id="approved-grid">
+        <div class="empty-state">
+          <div class="empty-icon">🎫</div>
+          <p>Loading tickets…</p>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /page-container -->
+</div><!-- /main-app -->
+
+<script>
+/* ═══════════════════════════════════════════════
+   CONFIG
+════════════════════════════════════════════════ */
+const BASE = 'http://localhost:8080';
+let currentUser = null;
+
+const ROLE_COLORS = {
+  ADMIN:  '#7c3aed',
+  SELLER: '#4a90e2',
+  BUYER:  '#16a34a',
+};
+
+/* ═══════════════════════════════════════════════
+   BOOTSTRAP
+════════════════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded', () => {
+  const stored = safeJSON(localStorage.getItem('tr_user'));
+  if (stored?.id) enterApp(stored);
+  else document.getElementById('login-phone').focus();
+});
+
+function safeJSON(s) {
+  try { return s ? JSON.parse(s) : null; } catch { return null; }
+}
+
+/* ═══════════════════════════════════════════════
+   LOGIN
+════════════════════════════════════════════════ */
+async function doLogin() {
+  const phone = document.getElementById('login-phone').value.trim();
+  const role  = document.getElementById('login-role').value;
+
+  if (!phone) { showAlert('login-alert', 'Please enter your phone number.', 'err'); return; }
+
+  try {
+    const res = await fetch(`${BASE}/users/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phoneNumber: phone, role }),
+    });
+
+    if (!res.ok) {
+      const t = await res.text();
+      showAlert('login-alert', t || 'Login failed. Try again.', 'err');
+      return;
+    }
+
+    const user = await res.json();
+    localStorage.setItem('tr_user', JSON.stringify(user));
+    enterApp(user);
+
+  } catch {
+    showAlert('login-alert',
+      '⚠️ Cannot reach backend. Make sure Spring Boot is running on port 8080.', 'err');
+  }
+}
+
+function logout() {
+  localStorage.removeItem('tr_user');
+  currentUser = null;
+  document.getElementById('main-app').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('login-phone').value = '';
+  document.getElementById('login-phone').focus();
+}
+
+/* ═══════════════════════════════════════════════
+   APP SHELL
+════════════════════════════════════════════════ */
+function enterApp(user) {
+  currentUser = user;
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('main-app').style.display    = 'flex';
+
+  buildNav(user);
+  buildTopbarUser(user);
+
+  const role = (user.role || '').toUpperCase();
+  if      (role === 'ADMIN')  { showPage('admin');  }
+  else if (role === 'SELLER') { showPage('upload'); }
+  else                        { showPage('buyer');  }
+}
+
+function buildNav(user) {
+  const role = (user.role || '').toUpperCase();
+  const pages = [];
+  if (role === 'ADMIN')                       pages.push(['admin',  '🛡️ Admin']);
+  if (role === 'ADMIN' || role === 'SELLER')  pages.push(['upload', '📤 Upload']);
+  if (role === 'ADMIN')                       pages.push(['users',  '👥 Users']);
+  pages.push(['buyer', '🎫 Browse']);
+
+  document.getElementById('main-nav').innerHTML =
+    pages.map(([id, label]) =>
+      `<button class="nav-link" id="nav-${id}" onclick="showPage('${id}')">${label}</button>`
+    ).join('');
+}
+
+function buildTopbarUser(user) {
+  const role = (user.role || 'BUYER').toUpperCase();
+  const color = ROLE_COLORS[role] || '#888';
+  const initials = ((user.name || '') + (user.phoneNumber || '')).substring(0, 2).toUpperCase() || 'U';
+
+  document.getElementById('topbar-user').innerHTML = `
+    <div class="user-avatar" style="background:${color}">${initials}</div>
+    <div class="user-info">
+      <span class="uname">${user.name || user.phoneNumber}</span>
+      <span class="uid">#${user.id} · ${role}</span>
+    </div>
+    <button class="btn btn-logout" onclick="logout()">Sign out</button>
+  `;
+}
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-link').forEach(a => a.classList.remove('active'));
+  const pg   = document.getElementById('page-' + name);
+  const link = document.getElementById('nav-'  + name);
+  if (pg)   pg.classList.add('active');
+  if (link) link.classList.add('active');
+  // Auto-load data
+  if (name === 'users')  loadUsers();
+  if (name === 'admin')  loadAdmin();
+  if (name === 'buyer')  loadBuyer();
+}
+
+/* ═══════════════════════════════════════════════
+   ALERTS
+════════════════════════════════════════════════ */
+function showAlert(id, msg, type) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const icon = type === 'ok' ? '✓' : type === 'info' ? 'ℹ' : '✕';
+  el.innerHTML = `<span>${icon}</span><span>${msg}</span>`;
+  el.className = `alert show alert-${type}`;
+  clearTimeout(el._timer);
+  el._timer = setTimeout(() => el.classList.remove('show'), 7000);
+}
+
+/* ═══════════════════════════════════════════════
+   USERS PAGE
+════════════════════════════════════════════════ */
+async function createUser() {
+  const phone = document.getElementById('u-phone').value.trim();
+  const name  = document.getElementById('u-name').value.trim();
+  const role  = document.getElementById('u-role').value;
+
+  if (!phone) { showAlert('u-alert', 'Phone number is required.', 'err'); return; }
+
+  try {
+    const res = await fetch(`${BASE}/users`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phoneNumber: phone, name, role, verified: false }),
+    });
+    const text = await res.text();
+    if (!res.ok) { showAlert('u-alert', text, 'err'); return; }
+    const u = JSON.parse(text);
+    showAlert('u-alert', `✓ Created! ID: ${u.id} | Role: ${u.role}`, 'ok');
+    document.getElementById('u-phone').value = '';
+    document.getElementById('u-name').value  = '';
+    loadUsers();
+  } catch { showAlert('u-alert', 'Backend unreachable.', 'err'); }
+}
+
+async function loadUsers() {
+  const el = document.getElementById('users-list');
+  try {
+    const res   = await fetch(`${BASE}/users`);
+    const users = await res.json();
+
+    if (!users.length) {
+      el.innerHTML = `<div class="empty-state"><div class="empty-icon">👥</div><p>No users yet.</p></div>`;
+      return;
+    }
+
+    el.innerHTML = users.map(u => {
+      const role  = (u.role || 'BUYER').toUpperCase();
+      const color = ROLE_COLORS[role] || '#888';
+      const init  = ((u.name || '') + (u.phoneNumber || '')).substring(0, 2).toUpperCase();
+      return `
+        <div class="user-row">
+          <div class="user-row-avatar" style="background:${color}">${init}</div>
+          <div class="user-row-info">
+            <div class="user-row-name">${u.name || '—'} <span style="color:var(--text-muted);font-size:11px">#${u.id}</span></div>
+            <div class="user-row-sub">${u.phoneNumber}</div>
+          </div>
+          <span class="badge badge-role-${role.toLowerCase()}">${role}</span>
+        </div>`;
+    }).join('');
+  } catch {
+    el.innerHTML = `<div class="empty-state"><p>Could not load users.</p></div>`;
+  }
+}
+
+/* ═══════════════════════════════════════════════
+   UPLOAD PAGE
+════════════════════════════════════════════════ */
+function updatePriceHint() {
+  const orig = parseFloat(document.getElementById('t-orig').value);
+  const hint = document.getElementById('price-hint');
+  hint.textContent = orig > 0
+    ? `Max allowed: ₹${Math.round(orig * 1.20).toLocaleString()}`
+    : '';
+}
+
+function updateFileLabel(input) {
+  const display = document.getElementById('file-name-display');
+  display.textContent = input.files[0]
+    ? `📄 ${input.files[0].name}`
+    : 'Click to attach image or PDF';
+}
+
+async function uploadTicket() {
+  const eventName = document.getElementById('t-event').value.trim();
+  const orig      = document.getElementById('t-orig').value;
+  const sell      = document.getElementById('t-sell').value;
+  const proof     = document.getElementById('t-proof').files[0];
+
+  if (!eventName || !orig || !sell) {
+    showAlert('t-alert', 'Please fill in all fields.', 'err'); return;
+  }
+
+  const form = new FormData();
+  form.append('userId',        currentUser.id);
+  form.append('eventName',     eventName);
+  form.append('originalPrice', orig);
+  form.append('sellingPrice',  sell);
+  if (proof) form.append('proof', proof);
+
+  try {
+    const res  = await fetch(`${BASE}/tickets`, { method: 'POST', body: form });
+    const text = await res.text();
+    if (!res.ok) { showAlert('t-alert', text, 'err'); return; }
+    showAlert('t-alert', '✓ Ticket submitted! It is now PENDING admin review.', 'ok');
+    ['t-event', 't-orig', 't-sell'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('t-proof').value = '';
+    document.getElementById('file-name-display').textContent = 'Click to attach image or PDF';
+    document.getElementById('price-hint').textContent = '';
+  } catch { showAlert('t-alert', 'Backend unreachable.', 'err'); }
+}
+
+/* ═══════════════════════════════════════════════
+   ADMIN PAGE
+════════════════════════════════════════════════ */
+async function loadAdmin() {
+  try {
+    const [pRes, aRes, rRes] = await Promise.all([
+      fetch(`${BASE}/tickets/pending`),
+      fetch(`${BASE}/tickets/approved`),
+      fetch(`${BASE}/tickets/rejected`),
+    ]);
+
+    const [pending, approved, rejected] = await Promise.all([
+      pRes.json(), aRes.json(), rRes.json()
+    ]);
+
+    document.getElementById('stat-pending').textContent  = pending.length;
+    document.getElementById('stat-approved').textContent = approved.length;
+    document.getElementById('stat-rejected').textContent = rejected.length;
+
+    renderPendingTable(pending);
+  } catch {
+    document.getElementById('pending-tbody').innerHTML =
+      `<tr><td colspan="7"><div class="empty-state"><p>Could not load tickets.</p></div></td></tr>`;
+  }
+}
+
+function renderPendingTable(tickets) {
+  const tbody = document.getElementById('pending-tbody');
+
+  if (!tickets.length) {
+    tbody.innerHTML = `<tr><td colspan="7">
+      <div class="empty-state">
+        <div class="empty-icon">🎉</div>
+        <p>All caught up — no pending tickets.</p>
+      </div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = tickets.map(t => {
+    const proofCell = t.proofFileName
+      ? (t.proofVerified
+          ? `<span class="badge badge-verified">✓ Verified</span>`
+          : `<span class="badge badge-pending">⚠ Unverified</span>`)
+      : `<span class="badge badge-none">None</span>`;
+
+    const verifyBtn = (t.proofFileName && !t.proofVerified)
+      ? `<button class="btn btn-sm btn-amber" onclick="adminAct(${t.id},'verify-proof')">Verify</button>`
+      : '';
+
+    return `
+      <tr>
+        <td style="color:var(--text-muted);font-size:12px">#${t.id}</td>
+        <td><strong>${escHtml(t.eventName)}</strong></td>
+        <td style="color:var(--text-secondary);font-size:12px">ID: ${t.seller?.id ?? '—'}</td>
+        <td>₹${num(t.originalPrice)}</td>
+        <td><strong>₹${num(t.sellingPrice)}</strong></td>
+        <td>${proofCell}</td>
+        <td>
+          <div class="actions">
+            ${verifyBtn}
+            <button class="btn btn-sm btn-green" onclick="adminAct(${t.id},'approve')">Approve</button>
+            <button class="btn btn-sm btn-red"   onclick="adminAct(${t.id},'reject')">Reject</button>
+          </div>
+        </td>
+      </tr>`;
+  }).join('');
+}
+
+async function adminAct(ticketId, action) {
+  try {
+    const res  = await fetch(
+      `${BASE}/tickets/${ticketId}/${action}?adminId=${currentUser.id}`,
+      { method: 'PUT' }
+    );
+    const text = await res.text();
+    if (!res.ok) { alert(text); return; }
+    loadAdmin();
+  } catch (e) { alert('Request failed: ' + e.message); }
+}
+
+/* ═══════════════════════════════════════════════
+   BUYER PAGE
+════════════════════════════════════════════════ */
+async function loadBuyer() {
+  const grid    = document.getElementById('approved-grid');
+  const counter = document.getElementById('ticket-count');
+  grid.innerHTML = `<div class="empty-state"><div class="empty-icon">⏳</div><p>Loading…</p></div>`;
+
+  try {
+    const res     = await fetch(`${BASE}/tickets/approved`);
+    const tickets = await res.json();
+
+    counter.textContent = tickets.length
+      ? `${tickets.length} ticket${tickets.length === 1 ? '' : 's'} available`
+      : '';
+
+    if (!tickets.length) {
+      grid.innerHTML = `
+        <div class="empty-state" style="grid-column:1/-1">
+          <div class="empty-icon">🎫</div>
+          <p>No approved tickets right now. Check back soon!</p>
+        </div>`;
+      return;
+    }
+
+    grid.innerHTML = tickets.map(t => {
+      const margin = Math.round(((t.sellingPrice - t.originalPrice) / t.originalPrice) * 100);
+      return `
+        <div class="ticket-card">
+          <div class="tc-event">${escHtml(t.eventName)}</div>
+          <div class="tc-badge-row">
+            <span class="badge badge-approved">✓ Approved</span>
+          </div>
+          <div class="tc-price-row">
+            <span class="tc-price">₹${num(t.sellingPrice)}</span>
+            <span class="tc-original">₹${num(t.originalPrice)}</span>
+          </div>
+          <div class="tc-footer">
+            <span style="font-size:12px;color:var(--text-secondary)">
+              Seller #${t.seller?.id ?? '—'}
+            </span>
+            <span class="tc-margin">+${margin}%</span>
+          </div>
+        </div>`;
+    }).join('');
+
+  } catch {
+    grid.innerHTML = `
+      <div class="empty-state" style="grid-column:1/-1">
+        <div class="empty-icon">⚠️</div>
+        <p>Could not load tickets. Is the backend running?</p>
+      </div>`;
+  }
+}
+
+/* ═══════════════════════════════════════════════
+   HELPERS
+════════════════════════════════════════════════ */
+function num(n) {
+  return Number(n).toLocaleString('en-IN');
+}
+
+function escHtml(s) {
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+</body>
+</html>
